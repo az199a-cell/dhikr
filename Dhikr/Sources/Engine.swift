@@ -209,7 +209,10 @@ final class ReminderEngine: NSObject {
         content.title = "منبه الذكر"
         content.body = Self.phrases[phraseIndex % Self.phrases.count]
         phraseIndex += 1
-        content.sound = nil
+        // A silent sound file, not "no sound": iOS marks soundless notifications as silent when it
+        // forwards them to bands (ANCS), and Mi Band then may not vibrate for them.
+        content.sound = UNNotificationSound(named: UNNotificationSoundName("silence.wav"))
+        content.threadIdentifier = "dhikr"
         if #available(iOS 15.0, *) { content.interruptionLevel = .active }
         let id = "band-\(UUID().uuidString)"
         let req = UNNotificationRequest(identifier: id, content: content, trigger: nil)
@@ -259,7 +262,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         if notification.request.identifier == "watchdog" {
             completionHandler([])
         } else {
-            completionHandler([.banner, .list])
+            completionHandler([.banner, .list, .sound])
         }
     }
 }
