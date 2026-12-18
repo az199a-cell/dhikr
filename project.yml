@@ -1,0 +1,31 @@
+name: Dhikr
+options:
+  bundleIdPrefix: com.az199a
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: ar
+settings:
+  base:
+    DEVELOPMENT_TEAM: R5PPZ7VJU9
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Dhikr:
+    type: application
+    platform: iOS
+    sources:
+      - path: Dhikr
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.az199a.dhikr
+        PRODUCT_NAME: Dhikr
+        INFOPLIST_FILE: Dhikr/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: NO
+        GENERATE_INFOPLIST_FILE: NO
