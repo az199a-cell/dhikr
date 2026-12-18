@@ -184,7 +184,22 @@ final class ReminderEngine: NSObject {
         for (sound, pause) in Self.patterns[patternIndex] {
             delay += pause
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                AudioServicesPlaySystemSound(sound)
+                // The alert form of the vibration is the one iOS honours most reliably,
+                // including when other audio is playing.
+                if sound == Self.vibrate {
+                    AudioServicesPlayAlertSoundWithCompletion(sound, nil)
+                } else {
+                    AudioServicesPlaySystemSound(sound)
+                }
+                // While the app is on screen, also play the Taptic Engine directly.
+                if UIApplication.shared.applicationState == .active {
+                    switch sound {
+                    case Self.vibrate: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    case Self.nope: UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    case Self.pop: UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                    default: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    }
+                }
             }
         }
     }
