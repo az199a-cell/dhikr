@@ -146,12 +146,23 @@ enum Fmt {
     static func duration(_ minutes: Int, ar: Bool) -> String {
         let h = minutes / 60, m = minutes % 60
         if ar {
-            let hp: String = h == 0 ? "" : h == 1 ? "ساعة" : h == 2 ? "ساعتان" : "\(h) ساعات"
-            let mp: String = m == 0 ? "" : "\(m) دقيقة"
+            let hp = arabicCount(h, one: "ساعة", two: "ساعتان", few: "ساعات")
+            let mp = arabicCount(m, one: "دقيقة", two: "دقيقتان", few: "دقائق")
             return [hp, mp].filter { !$0.isEmpty }.joined(separator: " و")
         }
         let hp = h == 0 ? "" : "\(h) h"
         let mp = m == 0 ? "" : "\(m) min"
         return [hp, mp].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// Arabic counted noun: 1 ساعة, 2 ساعتان, 3–10 ساعات, 11 and up ساعة (singular).
+    private static func arabicCount(_ n: Int, one: String, two: String, few: String) -> String {
+        switch n {
+        case 0: return ""
+        case 1: return one
+        case 2: return two
+        case 3...10: return "\(n) \(few)"
+        default: return "\(n) \(one)"
+        }
     }
 }

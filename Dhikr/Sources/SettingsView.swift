@@ -22,7 +22,9 @@ struct WindowSheet: View {
                 Text(l.reminderHours).font(AppFont.plex(20, .medium))
                 Text(l.reminderHoursNote).font(AppFont.plex(14)).foregroundColor(pal.groundMuted)
             }
-            HStack(spacing: 12) {
+            // Stacked, not side by side: a wheel time picker has a fixed minimum width,
+            // and two in one row are wider than the phone, which cut the sheet off.
+            VStack(spacing: 12) {
                 wheel(l.from, $from, pal)
                 wheel(l.to, $to, pal)
             }
@@ -57,7 +59,7 @@ struct WindowSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(pal.sheet.ignoresSafeArea())
         .environment(\.layoutDirection, state.ar ? .rightToLeft : .leftToRight)
-        .presentationDetents([.height(470)])
+        .presentationDetents([.height(650)])
         .presentationDragIndicator(.visible)
         .onAppear {
             from = dateFrom(state.settings.windowStart)
@@ -73,7 +75,7 @@ struct WindowSheet: View {
                 .labelsHidden()
                 .environment(\.locale, Locale(identifier: state.ar ? "ar@numbers=latn" : "en_US"))
                 .frame(maxWidth: .infinity)
-                .frame(height: 180)
+                .frame(height: 150)
                 .clipped()
         }
         .frame(maxWidth: .infinity)
@@ -239,7 +241,7 @@ struct RestEditor: View {
                         .buttonStyle(.plain)
                     }
                 }
-                HStack(spacing: 12) {
+                VStack(spacing: 12) {
                     picker(l.from, $from, pal)
                     picker(l.to, $to, pal)
                 }
@@ -292,7 +294,8 @@ struct RestEditor: View {
             DatePicker(title, selection: v, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel).labelsHidden()
                 .environment(\.locale, Locale(identifier: state.ar ? "ar@numbers=latn" : "en_US"))
-                .frame(height: 160).clipped()
+                .frame(maxWidth: .infinity)
+                .frame(height: 150).clipped()
         }
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(pal.btnLine))
