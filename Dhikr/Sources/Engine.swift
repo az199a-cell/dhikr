@@ -206,9 +206,12 @@ final class ReminderEngine: NSObject {
 
     private func notifyBand() {
         let content = UNMutableNotificationContent()
-        content.title = "منبه الذكر"
-        content.body = Self.phrases[phraseIndex % Self.phrases.count]
+        // A different title every time: some bands skip the vibration for an alert that looks
+        // exactly like the one before it.
+        let phrase = Self.phrases[phraseIndex % Self.phrases.count]
         phraseIndex += 1
+        content.title = phrase
+        content.body = "منبه الذكر · " + Fmt.time(Schedule.minuteOfDay(Date()), ar: true)
         // A silent sound file, not "no sound": iOS marks soundless notifications as silent when it
         // forwards them to bands (ANCS), and Mi Band then may not vibrate for them.
         content.sound = UNNotificationSound(named: UNNotificationSoundName("silence.wav"))
