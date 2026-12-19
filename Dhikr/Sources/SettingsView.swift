@@ -74,6 +74,7 @@ struct WindowSheet: View {
                 .datePickerStyle(.wheel)
                 .labelsHidden()
                 .environment(\.locale, Locale(identifier: state.ar ? "ar@numbers=latn" : "en_US"))
+                .environment(\.layoutDirection, .leftToRight)
                 .frame(maxWidth: .infinity)
                 .frame(height: 150)
                 .clipped()
@@ -294,6 +295,7 @@ struct RestEditor: View {
             DatePicker(title, selection: v, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel).labelsHidden()
                 .environment(\.locale, Locale(identifier: state.ar ? "ar@numbers=latn" : "en_US"))
+                .environment(\.layoutDirection, .leftToRight)
                 .frame(maxWidth: .infinity)
                 .frame(height: 150).clipped()
         }

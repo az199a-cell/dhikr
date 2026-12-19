@@ -117,7 +117,7 @@ enum Fmt {
         let base = m == 0 && !suffix ? "\(h12)" : String(format: "%d:%02d", h12, m)
         guard suffix else { return String(format: "%d:%02d", h12, m) }
         let am = h < 12
-        return ar ? "\(base) \(am ? "ص" : "م")" : "\(base) \(am ? "AM" : "PM")"
+        return ar ? "\u{200E}\(base) \(am ? "ص" : "م")" : "\(base) \(am ? "AM" : "PM")"
     }
 
     static func short(_ minute: Int, ar: Bool) -> String {
@@ -125,7 +125,7 @@ enum Fmt {
         let h12 = (h + 11) % 12 + 1
         let base = m == 0 ? "\(h12)" : String(format: "%d:%02d", h12, m)
         let am = h < 12
-        return ar ? "\(base) \(am ? "ص" : "م")" : "\(base) \(am ? "AM" : "PM")"
+        return ar ? "\u{200E}\(base) \(am ? "ص" : "م")" : "\(base) \(am ? "AM" : "PM")"
     }
 
     static func hijri(_ date: Date, ar: Bool) -> String {
