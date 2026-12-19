@@ -83,7 +83,7 @@ final class ReminderEngine: NSObject {
         player = nil
         nextFire = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        center.removePendingNotificationRequests(withIdentifiers: ["watchdog"])
+        center.removePendingNotificationRequests(withIdentifiers: Self.backupIDs)
     }
 
     /// Called when the app returns to the foreground: make sure everything still runs.
@@ -96,7 +96,7 @@ final class ReminderEngine: NSObject {
 
     private func plan() {
         nextFire = Schedule.next(after: lastFire, now: Date(), settings)
-        scheduleWatchdog()
+        scheduleBackups()
     }
 
     // MARK: Audio keep-alive
@@ -125,11 +125,15 @@ final class ReminderEngine: NSObject {
     @objc private func audioInterrupted(_ note: Notification) {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-        if type == .ended, settings.running, settings.windowSet {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                try? AVAudioSession.sharedInstance().setActive(true)
-                self?.player?.play()
-                if self?.player?.isPlaying != true { self?.startAudio() }
+        if type == .ended || type == .began, settings.running, settings.windowSet {
+            // Take the audio back as soon as iOS allows, so the app is not suspended.
+            for wait in [0.5, 3.0, 10.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                    guard let self, self.player?.isPlaying != true else { return }
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    self.player?.play()
+                    if self.player?.isPlaying != true { self.startAudio() }
+                }
             }
         }
     }
@@ -154,6 +158,7 @@ final class ReminderEngine: NSObject {
     private func tick() {
         guard settings.running, settings.windowSet else { return }
         if player?.isPlaying != true { player?.play() }
+        clearOldAlerts()
         let now = Date()
         guard let due = nextFire else { plan(); return }
         if now >= due {
@@ -204,38 +209,69 @@ final class ReminderEngine: NSObject {
         }
     }
 
-    private func notifyBand() {
+    /// The alert the band receives: just a dot, with a silent sound file rather than no sound,
+    /// because iOS marks soundless notifications as silent when it forwards them to bands.
+    private func dotContent() -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        // Just a dot: the band only needs to vibrate.
         content.title = "•"
         content.body = ""
-        // A silent sound file, not "no sound": iOS marks soundless notifications as silent when it
-        // forwards them to bands (ANCS), and Mi Band then may not vibrate for them.
         content.sound = UNNotificationSound(named: UNNotificationSoundName("silence.wav"))
         content.threadIdentifier = "dhikr"
         if #available(iOS 15.0, *) { content.interruptionLevel = .active }
+        return content
+    }
+
+    private func notifyBand() {
         let id = "band-\(UUID().uuidString)"
-        let req = UNNotificationRequest(identifier: id, content: content, trigger: nil)
-        center.add(req)
+        center.add(UNNotificationRequest(identifier: id, content: dotContent(), trigger: nil))
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
             self?.center.removeDeliveredNotifications(withIdentifiers: [id])
         }
     }
 
-    /// One pending notification a little after the next reminder. Each reminder pushes it later,
-    /// so it only appears if iOS stopped the app.
-    private func scheduleWatchdog() {
-        center.removePendingNotificationRequests(withIdentifiers: ["watchdog"])
-        guard settings.running, settings.windowSet, let next = nextFire else { return }
-        let fireAt = next.addingTimeInterval(5 * 60)
-        let secs = max(60, fireAt.timeIntervalSinceNow)
+    static let backupCount = 60
+    private static let backupIDs = (0..<backupCount).map { "backup-\($0)" } + ["watchdog"]
+
+    /// iOS can stop the app (a call, a video or Siri taking the audio, low memory). So the next
+    /// 60 reminders are also handed to iOS as notifications, each 20 seconds after its time.
+    /// While the app runs it fires first and re-plans, which cancels them; if it was stopped,
+    /// they arrive on their own, the way apps like Due work. Only after the last of them does
+    /// «توقّف التذكير» appear.
+    private func scheduleBackups() {
+        center.removePendingNotificationRequests(withIdentifiers: Self.backupIDs)
+        guard settings.running, settings.windowSet, var t = nextFire else { return }
+        var times: [Date] = []
+        for _ in 0..<Self.backupCount {
+            times.append(t)
+            guard let n = Schedule.next(after: t, now: t, settings) else { break }
+            t = n
+        }
+        for (k, d) in times.enumerated() {
+            let secs = d.addingTimeInterval(20).timeIntervalSinceNow
+            guard secs > 1 else { continue }
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: secs, repeats: false)
+            center.add(UNNotificationRequest(identifier: "backup-\(k)", content: dotContent(), trigger: trigger))
+        }
+        guard let last = times.last else { return }
         let content = UNMutableNotificationContent()
         let l = L(ar: settings.language == .ar)
         content.title = l.stoppedTitle
         content.body = l.stoppedBody
         content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: secs, repeats: false)
-        center.add(UNNotificationRequest(identifier: "watchdog", content: content, trigger: trigger))
+        let secs = max(60, last.addingTimeInterval(TimeInterval(settings.interval * 60) + 5 * 60).timeIntervalSinceNow)
+        center.add(UNNotificationRequest(identifier: "watchdog", content: content,
+                                         trigger: UNTimeIntervalNotificationTrigger(timeInterval: secs, repeats: false)))
+    }
+
+    /// Band alerts leave the notification list after about 8 seconds, backups included.
+    private func clearOldAlerts() {
+        center.getDeliveredNotifications { [weak self] list in
+            let old = list.filter {
+                let id = $0.request.identifier
+                return (id.hasPrefix("band-") || id.hasPrefix("backup-")) && Date().timeIntervalSince($0.date) > 8
+            }.map { $0.request.identifier }
+            if !old.isEmpty { self?.center.removeDeliveredNotifications(withIdentifiers: old) }
+        }
     }
 
     // MARK: Permission
