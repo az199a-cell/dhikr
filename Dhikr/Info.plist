@@ -33,8 +33,6 @@
 	<array>
 		<string>audio</string>
 	</array>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>نستخدم موقعك التقريبي لحساب الشروق والغروب فتتغير السماء مع وقتك. We use your approximate location to compute sunrise and sunset for the sky.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>IBMPlexSansArabic-Light.ttf</string>

@@ -20,7 +20,6 @@ final class AppState: ObservableObject {
     @Published var now = Date()
     @Published var lastFire: Date?
 
-    let location = LocationProvider()
     private var clock: Timer?
 
     init() {
@@ -37,11 +36,10 @@ final class AppState: ObservableObject {
     var ar: Bool { settings.language == .ar }
     var l: L { L(ar: ar) }
 
-    var phase: SkyPhase { Sun.phase(at: now, lat: location.lat, lon: location.lon) }
+    var phase: SkyPhase { Sun.phase(at: now, lat: Riyadh.lat, lon: Riyadh.lon) }
 
     func foreground() {
         now = Date()
-        location.request()
         ReminderEngine.shared.resume()
     }
 }

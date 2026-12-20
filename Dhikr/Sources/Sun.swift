@@ -1,5 +1,4 @@
 import Foundation
-import CoreLocation
 
 enum SkyPhase { case day, maghrib, night }
 
@@ -42,39 +41,8 @@ enum Sun {
     }
 }
 
-/// Approximate location while in use; Riyadh until it arrives or if refused.
-final class LocationProvider: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published var lat: Double = 24.71
-    @Published var lon: Double = 46.68
-    private let manager = CLLocationManager()
-
-    override init() {
-        super.init()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyReduced
-    }
-
-    func request() {
-        switch manager.authorizationStatus {
-        case .notDetermined: manager.requestWhenInUseAuthorization()
-        case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
-        default: break
-        }
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
-            manager.requestLocation()
-        }
-    }
-
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let l = locations.last else { return }
-        DispatchQueue.main.async {
-            self.lat = l.coordinate.latitude
-            self.lon = l.coordinate.longitude
-        }
-    }
-
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+/// Sun times are always computed for Riyadh; the app never asks for the location.
+enum Riyadh {
+    static let lat = 24.71
+    static let lon = 46.68
 }
